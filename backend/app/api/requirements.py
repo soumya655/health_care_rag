@@ -43,49 +43,59 @@ async def extract_requirements(
     )
 
     # Persist extracted requirements
+    existing_ids_res = await db.execute(select(Requirement.id))
+    existing_ids = set(existing_ids_res.scalars().all())
+    max_num = 0
+    for eid in existing_ids:
+        if eid.startswith("REQ-") and eid[4:].isdigit():
+            max_num = max(max_num, int(eid[4:]))
+
     saved_records = []
     for req_data in extracted:
         req_id = req_data.get("id")
-        stmt = select(Requirement).where(Requirement.id == req_id)
-        existing = (await db.execute(stmt)).scalars().first()
-        if not existing:
-            # Multi-label classification
-            cats = await ClassificationAgent.classify_requirement(req_data["statement"])
-            req_data["categories"] = cats
+        if not req_id or req_id in existing_ids:
+            max_num += 1
+            req_id = f"REQ-{max_num:03d}"
+            req_data["id"] = req_id
+        existing_ids.add(req_id)
 
-            new_req = Requirement(
-                id=req_id,
-                title=req_data.get("title", "Clinical Requirement"),
-                statement=req_data.get("statement", ""),
-                description=req_data.get("description", ""),
-                category=cats[0] if cats else "Functional",
-                categories=json.dumps(cats),
-                source_stakeholder=stakeholder,
-                source_document="Direct Extraction",
-                business_justification=req_data.get("business_justification", ""),
-                priority=req_data.get("priority", "Medium"),
-                dependencies=json.dumps(req_data.get("dependencies", [])),
-                assumptions=json.dumps(req_data.get("assumptions", [])),
-                acceptance_criteria=json.dumps(req_data.get("acceptance_criteria", [])),
-                applicable_regulations=json.dumps(req_data.get("applicable_regulations", [])),
-                security_controls=json.dumps(req_data.get("security_controls", [])),
-                privacy_controls=json.dumps(req_data.get("privacy_controls", [])),
-                risks=json.dumps(req_data.get("risks", [])),
-                confidence=req_data.get("confidence", 0.88),
-                approval_status="Draft"
-            )
-            db.add(new_req)
+        # Multi-label classification
+        cats = await ClassificationAgent.classify_requirement(req_data["statement"])
+        req_data["categories"] = cats
 
-            # Version 1 snapshot
-            v1 = RequirementVersion(
-                requirement_id=req_id,
-                version_number=1,
-                changes_summary="Initial extraction",
-                snapshot_json=json.dumps(req_data),
-                updated_by="Extraction Agent"
-            )
-            db.add(v1)
-            saved_records.append(req_data)
+        new_req = Requirement(
+            id=req_id,
+            title=req_data.get("title", "Clinical Requirement"),
+            statement=req_data.get("statement", ""),
+            description=req_data.get("description", ""),
+            category=cats[0] if cats else "Functional",
+            categories=json.dumps(cats),
+            source_stakeholder=stakeholder,
+            source_document="Direct Extraction",
+            business_justification=req_data.get("business_justification", ""),
+            priority=req_data.get("priority", "Medium"),
+            dependencies=json.dumps(req_data.get("dependencies", [])),
+            assumptions=json.dumps(req_data.get("assumptions", [])),
+            acceptance_criteria=json.dumps(req_data.get("acceptance_criteria", [])),
+            applicable_regulations=json.dumps(req_data.get("applicable_regulations", [])),
+            security_controls=json.dumps(req_data.get("security_controls", [])),
+            privacy_controls=json.dumps(req_data.get("privacy_controls", [])),
+            risks=json.dumps(req_data.get("risks", [])),
+            confidence=req_data.get("confidence", 0.88),
+            approval_status="Draft"
+        )
+        db.add(new_req)
+
+        # Version 1 snapshot
+        v1 = RequirementVersion(
+            requirement_id=req_id,
+            version_number=1,
+            changes_summary="Initial extraction",
+            snapshot_json=json.dumps(req_data),
+            updated_by="Extraction Agent"
+        )
+        db.add(v1)
+        saved_records.append(req_data)
 
     await db.commit()
 

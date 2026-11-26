@@ -231,21 +231,25 @@ class CoordinatorAgent:
             evidence_text = rag_data["evidence_text"]
             citations = rag_data["citations"]
 
-            analysis = await QualityValidationAgent.analyze_quality(statement=prompt, evidence_text=evidence_text)
+            analysis = await QualityValidationAgent.analyze_quality(statement=prompt, evidence=evidence_text)
+
+            q_score = analysis.get("quality_score", 0.80)
+            q_score_pct = int(round(q_score * 100)) if q_score <= 1.0 else int(round(q_score))
+            q_warnings = analysis.get("quality_warnings", [])
+            is_ambig = len(q_warnings) > 0
 
             narrative = (
                 f"### Requirement Quality & Ambiguity Assessment (ISO 29148 / INCOSE)\n\n"
-                f"**Overall Quality Score**: {analysis.get('quality_score', 80)}/100\n"
-                f"**Is Ambiguous**: {'Yes ⚠' if analysis.get('is_ambiguous') else 'No ✓'}\n\n"
+                f"**Overall Quality Score**: {q_score_pct}/100\n"
+                f"**Testability**: {analysis.get('testability', 'Moderate')}\n"
+                f"**Ambiguities / Defects Found**: {'Yes ⚠' if is_ambig else 'No ✓'}\n\n"
                 f"#### Identified Issues:\n"
             )
-            for iss in analysis.get("issues", []):
-                narrative += f"- **[{iss.get('issue_type')}]** {iss.get('description')} *(Recommendation: {iss.get('recommendation')})*\n"
+            for w in q_warnings:
+                narrative += f"- {w}\n"
 
-            if analysis.get("suggested_improvements"):
-                narrative += "\n#### Suggested Rewrite:\n"
-                for s in analysis.get("suggested_improvements"):
-                    narrative += f"> *\"{s}\"*\n"
+            if analysis.get("suggested_correction"):
+                narrative += f"\n#### Suggested Rewrite:\n> *\"{analysis['suggested_correction']}\"*\n"
 
             return {
                 "response": narrative,
@@ -295,33 +299,30 @@ class CoordinatorAgent:
             stakeholder_role=stakeholder_role
         )
 
-        clarification_questions = []
-        warnings = []
+        # Enrich across security, privacy, compliance, risk, and quality once for the prompt
+        sec_priv = await SecurityPrivacyAgent.analyze_requirement(prompt, evidence_text)
+        comp = await ComplianceAgent.evaluate_compliance(prompt, evidence_text)
+        risks = await RiskAnalysisAgent.assess_risks(prompt, evidence_text)
+        quality = await QualityValidationAgent.analyze_quality(prompt, evidence_text)
+
+        clarification_questions = list(quality.get("clarification_questions", []))
+        warnings = list(quality.get("quality_warnings", []))
 
         for req in extracted_requirements:
-            # Multi-label classification
+            # Multi-label classification (deterministic heuristics + Qwen fallback)
             classified_cats = await ClassificationAgent.classify_requirement(req["statement"])
             req["categories"] = list(set(req.get("categories", []) + classified_cats))
             if classified_cats:
                 req["category"] = classified_cats[0]
 
-            # Security & Privacy analysis
-            sec_priv = await SecurityPrivacyAgent.analyze_requirement(req["statement"], evidence_text)
-            req["security_controls"] = sec_priv.get("security_controls", [])
-            req["privacy_controls"] = sec_priv.get("privacy_controls", [])
-
-            # Compliance analysis
-            comp = await ComplianceAgent.evaluate_compliance(req["statement"], evidence_text)
-            req["applicable_regulations"] = comp.get("applicable_regulations", [])
-
-            # Risk analysis
-            risks = await RiskAnalysisAgent.assess_risks(req["statement"], evidence_text)
-            req["risks"] = risks.get("identified_risks", [])
-
-            # Quality checks
-            quality = await QualityValidationAgent.analyze_quality(req["statement"], evidence_text)
-            clarification_questions.extend(quality.get("clarification_questions", []))
-            warnings.extend(quality.get("quality_warnings", []))
+            if not req.get("security_controls"):
+                req["security_controls"] = sec_priv.get("security_controls", [])
+            if not req.get("privacy_controls"):
+                req["privacy_controls"] = sec_priv.get("privacy_controls", [])
+            if not req.get("applicable_regulations"):
+                req["applicable_regulations"] = comp.get("applicable_regulations", [])
+            if not req.get("risks"):
+                req["risks"] = risks.get("identified_risks", [])
 
         # Synthesize narrative response
         narrative_system = (

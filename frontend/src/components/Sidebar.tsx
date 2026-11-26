@@ -17,10 +17,10 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({ ollamaStatus }) => {
   const navSections = [
     {
-      group: "Core Assistant",
+      group: "Core Workflow",
       items: [
-        { to: "/", label: "Dashboard", icon: LayoutDashboard },
-        { to: "/chat", label: "AI Prompt Assistant", icon: MessageSquareText },
+        { to: "/", label: "Use Case Analyzer", icon: MessageSquareText },
+        { to: "/dashboard", label: "Operations Dashboard", icon: LayoutDashboard },
         { to: "/interview", label: "Stakeholder Interview", icon: Users },
       ]
     },

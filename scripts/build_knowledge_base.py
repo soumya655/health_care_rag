@@ -8,7 +8,7 @@ with exact YAML frontmatter and deep domain content.
 import os
 from pathlib import Path
 
-KB_DIR = Path("/home/soumyadeep/Documents/CYBERSECURITY/Projects/healthcare-rag/data/knowledge_base")
+KB_DIR = Path(__file__).resolve().parent.parent / "data" / "knowledge_base"
 
 DOCS = {
     # =========================================================================

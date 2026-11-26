@@ -60,7 +60,8 @@ class SecurityPrivacyAgent:
             prompt=user_content,
             system_prompt=system,
             expected_keys=["security_controls", "privacy_controls"],
-            fallback=fallback
+            fallback=fallback,
+            max_tokens=320
         )
 
         return result

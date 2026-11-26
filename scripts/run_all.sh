@@ -34,11 +34,17 @@ echo "✓ Python backend ready."
 
 # 3. Check Knowledge Base & Vector Store
 echo "[3/4] Verifying Curated Knowledge Base (58 Files)..."
-if [ ! -d "data/vectorstore" ]; then
+if [ ! -f "data/vectorstore/chroma.sqlite3" ]; then
     echo "Building ChromaDB vector embeddings..."
-    python3 scripts/build_knowledge_base.py
+    python3 -c "from app.rag.vector_store import vector_store; print(vector_store.index_all_knowledge_base(force_rebuild=False))"
 fi
 echo "✓ ChromaDB vectorstore ready with 58 curated healthcare standards."
+
+# Check Frontend dependencies
+if [ ! -d "frontend/node_modules" ]; then
+    echo "Installing frontend dependencies..."
+    (cd "${ROOT_DIR}/frontend" && npm install)
+fi
 
 # 4. Launch Backend and Frontend
 echo "[4/4] Launching Services..."

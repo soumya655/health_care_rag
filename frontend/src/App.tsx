@@ -4,7 +4,8 @@ import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { fetchHealth } from './services/api';
 
-// 18 Pages
+// Pages
+import { UseCaseAnalyzer } from './pages/UseCaseAnalyzer';
 import { Dashboard } from './pages/Dashboard';
 import { ChatAssistant } from './pages/ChatAssistant';
 import { StakeholderInterview } from './pages/StakeholderInterview';
@@ -37,8 +38,8 @@ function App() {
         const health = await fetchHealth();
         if (health) {
           setOllamaStatus({
-            available: health.ollama_connected ?? true,
-            model: health.model_name || 'qwen2.5:3b',
+            available: health.ollama?.available ?? health.ollama_connected ?? false,
+            model: health.ollama?.target_model || health.model_name || 'qwen2.5:3b',
           });
         }
       } catch (err) {
@@ -65,8 +66,9 @@ function App() {
           {/* Page Routing Views */}
           <main className="flex-1 ml-64 bg-slate-950 pb-16 overflow-y-auto">
             <Routes>
-              {/* Core Assistant */}
-              <Route path="/" element={<Dashboard />} />
+              {/* Core Workflow */}
+              <Route path="/" element={<UseCaseAnalyzer currentRole={currentRole} />} />
+              <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/chat" element={<ChatAssistant currentRole={currentRole} />} />
               <Route path="/interview" element={<StakeholderInterview currentRole={currentRole} />} />
 

@@ -296,3 +296,42 @@ export async function listEvaluationRuns() {
   const res = await fetch(`${API_BASE}/evaluation/runs`);
   return res.json();
 }
+
+export async function analyzeUseCase(payload: {
+  use_case: string;
+  project_title?: string;
+  stakeholder_role?: string;
+  domain_context?: string;
+}) {
+  const res = await fetch(`${API_BASE}/use-case/analyze`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'Use case analysis failed' }));
+    throw new Error(err.detail || 'Use case analysis failed');
+  }
+  return res.json();
+}
+
+export async function proceedUseCase(payload: {
+  project_title: string;
+  use_case: string;
+  stakeholder_role: string;
+  verified_requirements: any[];
+  citations: any[];
+  risks?: any[];
+  reviewer_notes?: string;
+}) {
+  const res = await fetch(`${API_BASE}/use-case/proceed`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'Proceeding to IEEE SRS & SDLC failed' }));
+    throw new Error(err.detail || 'Proceeding to IEEE SRS & SDLC failed');
+  }
+  return res.json();
+}

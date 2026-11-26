@@ -62,7 +62,8 @@ class ComplianceAgent:
             prompt=user_content,
             system_prompt=system,
             expected_keys=["applicable_regulations", "compliance_status"],
-            fallback=fallback
+            fallback=fallback,
+            max_tokens=320
         )
 
         return result

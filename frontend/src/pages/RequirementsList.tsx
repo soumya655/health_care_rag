@@ -70,11 +70,11 @@ export const RequirementsList: React.FC = () => {
         </div>
 
         <button
-          onClick={() => navigate('/chat')}
+          onClick={() => navigate('/')}
           className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white text-xs font-semibold flex items-center gap-2 shadow-md cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>Elicit New Requirements</span>
+          <span>Analyze New Use Case</span>
         </button>
       </div>
 

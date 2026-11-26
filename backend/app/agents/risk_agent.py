@@ -74,7 +74,8 @@ class RiskAnalysisAgent:
             prompt=user_content,
             system_prompt=system,
             expected_keys=["identified_risks"],
-            fallback=fallback
+            fallback=fallback,
+            max_tokens=350
         )
 
         # Ensure severity is mathematically calculated

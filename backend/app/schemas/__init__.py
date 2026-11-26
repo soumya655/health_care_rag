@@ -195,6 +195,8 @@ class SDLCRecommendationOut(BaseModel):
     deterministic_rationale: str
     llm_explanation: str
     recommended_workflow_phases: List[Dict[str, Any]] = []
+    project_type: Optional[str] = None
+    sensitivity_analysis: Optional[Dict[str, str]] = None
 
 # =============================================================================
 # ARTIFACT & APPROVAL SCHEMAS
@@ -268,3 +270,48 @@ class EvaluationRunOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+# =============================================================================
+# USE CASE ANALYZER -> VERIFICATION -> IEEE SRS -> SDLC PREDICTION SCHEMAS
+# =============================================================================
+class UseCaseAnalyzeRequest(BaseModel):
+    use_case: str = Field(..., min_length=5, description="Use case description to analyze for requirements")
+    project_title: Optional[str] = None
+    stakeholder_role: str = "Doctor"
+    domain_context: Optional[str] = "Healthcare"
+
+class UseCaseAnalyzeResponse(BaseModel):
+    project_title: str
+    use_case: str
+    stakeholder_role: str
+    requirements: List[Dict[str, Any]] = []
+    category_counts: Dict[str, int] = {}
+    citations: List[Dict[str, Any]] = []
+    evidence_text: str = ""
+    confidence: Optional[ConfidenceBreakdown] = None
+    security_analysis: Dict[str, Any] = {}
+    compliance_analysis: Dict[str, Any] = {}
+    risk_analysis: Dict[str, Any] = {}
+    quality_analysis: Dict[str, Any] = {}
+    conflict_analysis: Dict[str, Any] = {}
+    use_case_analysis: Dict[str, Any] = {}
+    coverage_analysis: Dict[str, Any] = {}
+    model_version: str
+    kb_version: str
+
+class UseCaseProceedRequest(BaseModel):
+    project_title: str
+    use_case: str
+    stakeholder_role: str = "Doctor"
+    verified_requirements: List[Dict[str, Any]] = Field(..., min_length=1)
+    citations: List[Dict[str, Any]] = []
+    risks: List[Dict[str, Any]] = []
+    reviewer_notes: Optional[str] = None
+
+class UseCaseProceedResponse(BaseModel):
+    verified_count: int
+    saved_requirement_ids: List[str]
+    srs_artifact: ArtifactOut
+    sdlc_prediction: SDLCRecommendationOut
+    model_version: str
+    kb_version: str

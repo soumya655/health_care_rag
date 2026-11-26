@@ -24,6 +24,7 @@ from app.api.approvals import router as approvals_router
 from app.api.audit import router as audit_router
 from app.api.evaluation import router as evaluation_router
 from app.api.dashboard import router as dashboard_router
+from app.api.use_case import router as use_case_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -81,6 +82,7 @@ app.include_router(approvals_router, prefix=settings.API_V1_PREFIX)
 app.include_router(audit_router, prefix=settings.API_V1_PREFIX)
 app.include_router(evaluation_router, prefix=settings.API_V1_PREFIX)
 app.include_router(dashboard_router, prefix=settings.API_V1_PREFIX)
+app.include_router(use_case_router, prefix=settings.API_V1_PREFIX)
 
 @app.get("/api/health")
 async def health_check():

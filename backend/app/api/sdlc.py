@@ -138,32 +138,53 @@ async def get_latest_sdlc_recommendation(db: AsyncSession = Depends(get_db)):
     if not rec:
         # Default baseline recommendation
         default_factors = {
-            "requirement_stability": 2,
-            "regulatory_criticality": 5,
-            "patient_safety_implications": 5,
-            "security_risk": 5,
-            "project_complexity": 4,
-            "system_size": 4,
-            "legacy_dependence": 3,
-            "expected_change_frequency": 4,
-            "need_continuous_delivery": 4,
+            "requirement_stability": 3,
+            "regulatory_criticality": 3,
+            "patient_safety_implications": 3,
+            "security_risk": 3,
+            "project_complexity": 3,
+            "system_size": 3,
+            "legacy_dependence": 2,
+            "expected_change_frequency": 3,
+            "need_continuous_delivery": 3,
             "stakeholder_availability": 3,
-            "testing_rigor": 5,
-            "documentation_rigor": 5,
-            "failure_consequences": 5,
-            "formal_verification_need": 5
+            "testing_rigor": 3,
+            "documentation_rigor": 3,
+            "failure_consequences": 3,
+            "formal_verification_need": 3,
         }
         res = await sdlc_engine.generate_recommendation_and_workflow(
             project_name="Electronic Health Records Access Control Platform",
-            factors=default_factors
+            factors=default_factors,
+            project_type="clinical_informatics",
         )
         return res
 
+    wf_stmt = (
+        select(SDLCWorkflow)
+        .where(SDLCWorkflow.sdlc_recommendation_id == rec.id)
+        .order_by(SDLCWorkflow.created_at.desc())
+        .limit(1)
+    )
+    wf_res = await db.execute(wf_stmt)
+    wf = wf_res.scalars().first()
+    phases = json.loads(wf.phases_json) if wf and wf.phases_json else []
+    factors_dict = json.loads(rec.derived_factors)
+    ranked_models = json.loads(rec.ranked_models)
+    top_model = ranked_models[0] if ranked_models else {"model_name": rec.recommended_model, "score": 0}
+    deterministic_rationale = (
+        f"Deterministic MCDA scoring evaluated project factors across 6 SDLC archetypes. "
+        f"Selected {top_model.get('model_name', rec.recommended_model)} with a deterministic score of {top_model.get('score', 0)}%."
+    )
+
     return {
         "project_name": rec.project_name,
-        "derived_factors": json.loads(rec.derived_factors),
-        "ranked_models": json.loads(rec.ranked_models),
+        "derived_factors": factors_dict,
+        "ranked_models": ranked_models,
         "recommended_model": rec.recommended_model,
+        "deterministic_rationale": deterministic_rationale,
+        "llm_explanation": rec.rationale,
         "rationale": rec.rationale,
+        "recommended_workflow_phases": phases,
         "created_at": rec.created_at
     }

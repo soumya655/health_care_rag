@@ -44,27 +44,35 @@ export const AuditLog: React.FC = () => {
   });
 
   const getEventTypeBadge = (type: string) => {
-    switch (type) {
-      case 'chat_query':
-        return { label: 'Chat / Prompt', style: 'bg-cyan-950 text-cyan-300 border-cyan-800' };
-      case 'requirement_extracted':
-      case 'requirement_created':
-        return { label: 'Requirement', style: 'bg-emerald-950 text-emerald-300 border-emerald-800' };
-      case 'approval_approved':
-        return { label: 'Approved', style: 'bg-teal-950 text-teal-300 border-teal-800' };
-      case 'approval_rejected':
-        return { label: 'Rejected', style: 'bg-rose-950 text-rose-300 border-rose-800' };
-      case 'sdlc_recommended':
-        return { label: 'SDLC Decision', style: 'bg-indigo-950 text-indigo-300 border-indigo-800' };
-      case 'artifact_generated':
-        return { label: 'Artifact Gen', style: 'bg-purple-950 text-purple-300 border-purple-800' };
-      case 'document_uploaded':
-        return { label: 'Doc Ingest', style: 'bg-blue-950 text-blue-300 border-blue-800' };
-      case 'compliance_analyzed':
-        return { label: 'Compliance', style: 'bg-amber-950 text-amber-300 border-amber-800' };
-      default:
-        return { label: type || 'System', style: 'bg-slate-800 text-slate-300 border-slate-700' };
+    const t = (type || '').toLowerCase();
+    if (t.includes('prompt') || t.includes('chat')) {
+      return { label: 'Use Case / Prompt', style: 'bg-cyan-950 text-cyan-300 border-cyan-800' };
     }
+    if (t.includes('use_case')) {
+      return { label: 'Use Case Analysis', style: 'bg-cyan-950 text-cyan-300 border-cyan-800' };
+    }
+    if (t.includes('approved')) {
+      return { label: 'Approved', style: 'bg-teal-950 text-teal-300 border-teal-800' };
+    }
+    if (t.includes('rejected')) {
+      return { label: 'Rejected', style: 'bg-rose-950 text-rose-300 border-rose-800' };
+    }
+    if (t.includes('req_') || t.includes('requirement')) {
+      return { label: 'Requirement', style: 'bg-emerald-950 text-emerald-300 border-emerald-800' };
+    }
+    if (t.includes('sdlc')) {
+      return { label: 'SDLC Decision', style: 'bg-indigo-950 text-indigo-300 border-indigo-800' };
+    }
+    if (t.includes('artifact') || t.includes('srs')) {
+      return { label: 'IEEE SRS / Artifact', style: 'bg-purple-950 text-purple-300 border-purple-800' };
+    }
+    if (t.includes('document')) {
+      return { label: 'Doc Ingest', style: 'bg-blue-950 text-blue-300 border-blue-800' };
+    }
+    if (t.includes('compliance')) {
+      return { label: 'Compliance', style: 'bg-amber-950 text-amber-300 border-amber-800' };
+    }
+    return { label: type || 'System', style: 'bg-slate-800 text-slate-300 border-slate-700' };
   };
 
   return (
